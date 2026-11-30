@@ -67,8 +67,28 @@ async function main() {
       const name = card.querySelector('[name=name]').value;
       const dob = card.querySelector('[name=dob]').value;
       const status = card.querySelector('.ocr-status').textContent;
+      const hiddenUntilReview = card.querySelector('[name=name]').getClientRects().length === 0;
+      document.querySelector('#continue').click();
+      const review = document.querySelector('.steps [aria-current]').dataset.stage === 'review' &&
+        card.querySelector('[name=name]').getClientRects().length > 0 && input.getClientRects().length === 0;
+      document.querySelector('#back').click();
+      const back = document.querySelector('.steps [aria-current]').dataset.stage === 'upload' &&
+        card.querySelector('[name=name]').value === name;
+      document.querySelector('#continue').click();
+      const second = document.querySelector('#cards').children[1];
+      second.querySelector('[name=name]').value = 'Mina Demo';
+      second.querySelector('[name=issue]').value = '2022-06-15';
+      document.querySelector('#check').click();
+      for (let i=0; i<60 && document.querySelector('#check').disabled; i++) await sleep(200);
+      const manual = document.querySelector('.steps [aria-current]').dataset.stage === 'results' &&
+        document.querySelector('#verdict').textContent === '2 issues to review';
       document.querySelector('#sample').click();
       for (let i=0; i<60 && document.querySelector('#sample').disabled; i++) await sleep(200);
+      const results = document.querySelector('.steps [aria-current]').dataset.stage === 'results' &&
+        document.querySelector('#form').hidden && !document.querySelector('#report').hidden;
+      document.querySelector('#edit').click();
+      const edit = document.querySelector('.steps [aria-current]').dataset.stage === 'review' &&
+        document.querySelector('#cards [name=name]').value === 'Mira Demo';
       const form = document.querySelector('#match-form');
       form.elements.category.value = 'sc';
       form.elements.income.value = '180000';
@@ -80,6 +100,7 @@ async function main() {
         item.querySelector('legend').textContent === 'Post-Matric Scholarship for SC Students');
       if (match) match.querySelector('button').click();
       return {name, dob, status, verdict:document.querySelector('#verdict').textContent,
+        steps: hiddenUntilReview && review && back && manual && results && edit,
         width:innerWidth, overflow:document.documentElement.scrollWidth > innerWidth,
         palette:getComputedStyle(document.querySelector('#sample')).backgroundColor,
         checklist:match?.textContent.includes('Marksheet — listed in your records'),
@@ -100,6 +121,7 @@ async function main() {
     assert.equal(values.name, "Mira Demo", JSON.stringify(values));
     assert.equal(values.dob, "2007-03-12", JSON.stringify(values));
     assert.equal(values.verdict, "2 issues to review");
+    assert.equal(values.steps, true, JSON.stringify(values));
     assert.equal(values.checklist, true, JSON.stringify(values));
     assert.equal(values.reminder, true, JSON.stringify(values));
     assert.equal(values.palette, "rgb(17, 17, 17)", JSON.stringify(values));

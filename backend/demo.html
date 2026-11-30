@@ -110,6 +110,18 @@ li + li { margin-top: .55rem; }
 #results li { margin: .6rem 0; padding: .8rem 1rem; background: #fff; border: 1px solid #ddd; border-radius: .5rem; }
 main { padding-bottom: 2rem; }
 @media (max-width: 48rem) { #cards { grid-template-columns: minmax(0, 1fr); } }
+.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem; margin: 0 0 1.25rem; padding: 0; list-style: none; }
+.steps li { display: flex; align-items: center; gap: .45rem; margin: 0; border-bottom: 2px solid #e1e1e1; padding: .6rem .15rem; color: #626262; font-size: .9rem; font-weight: 650; }
+.steps li[aria-current="step"] { color: #111; border-bottom-color: #111; }
+.step-index { display: grid; place-items: center; flex: 0 0 1.4rem; height: 1.4rem; border: 1px solid currentColor; border-radius: 100%; font-size: .75rem; }
+.steps li[aria-current="step"] .step-index { background: #111; color: #fff; border-color: #111; }
+#document-step-title { font-size: clamp(1.25rem, 4vw, 1.65rem); }
+#document-step-help { margin: .35rem 0 1rem; color: #505050; }
+#documents[data-step="upload"] .review-only, #documents[data-step="review"] .upload-only { display: none; }
+#cards .upload { margin-bottom: 0; }
+.upload-meta { margin: .55rem 0 0; overflow-wrap: anywhere; }
+#documents #report { margin: 1rem 0 0; }
+#report .workspace-foot { margin-top: 1rem; }
 </style>
 </head>
 <body>
@@ -134,23 +146,32 @@ main { padding-bottom: 2rem; }
     <p class="scan-note">Fictional records. No upload needed to try the demo.</p>
   </figure>
 </header>
-<section class="workspace" id="documents" aria-labelledby="documents-title">
+<section class="workspace" id="documents" data-step="upload" aria-labelledby="documents-title">
   <div class="workspace-head">
-    <div><h2 id="documents-title">Check your documents</h2><p>Compare two to four records. Review any fields filled by OCR.</p></div>
+    <div><h2 id="documents-title">Check your documents</h2><p>Compare two to four records before you apply.</p></div>
     <button id="clean" type="button">Try a clean example</button>
   </div>
   <div class="workspace-body">
-    <form id="form">
+    <ol class="steps" aria-label="Document check progress">
+      <li data-stage="upload" aria-current="step"><span class="step-index" aria-hidden="true">1</span> Upload</li>
+      <li data-stage="review"><span class="step-index" aria-hidden="true">2</span> Review</li>
+      <li data-stage="results"><span class="step-index" aria-hidden="true">3</span> Results</li>
+    </ol>
+    <h3 id="document-step-title" tabindex="-1">Add your documents</h3>
+    <p id="document-step-help">Choose a file for each record, or continue to type the details yourself.</p>
+    <form id="form" novalidate>
       <div id="cards"></div>
-      <div class="workspace-foot"><button id="add" type="button">Add document</button><button id="check" class="primary">Check documents</button></div>
+      <div class="workspace-foot upload-only"><button id="add" type="button">Add document</button><button id="continue" type="button" class="primary">Continue to review</button></div>
+      <div class="workspace-foot review-only"><button id="back" type="button">Back to uploads</button><button id="check" class="primary">Check documents</button></div>
     </form>
     <p id="status" role="status"></p>
-    <details class="workspace-note"><summary>How uploads are handled</summary><p>Files are deleted after OCR when possible. Unprocessed files expire under a one-day storage rule. You can type the fields instead of uploading.</p></details>
+    <details class="workspace-note upload-only"><summary>How uploads are handled</summary><p>Files are deleted after OCR when possible. Unprocessed files expire under a one-day storage rule. You can type the fields instead of uploading.</p></details>
+    <section id="report" hidden tabindex="-1"><h2 id="verdict"></h2><ul id="results"></ul><p>Check scheme requirements with the issuing authority before applying.</p>
+    <label>Verdict language<select id="language"><option value="en">English</option><option value="hi">हिन्दी</option><option value="kn">ಕನ್ನಡ</option><option value="ta">தமிழ்</option><option value="te">తెలుగు</option><option value="mr">मराठी</option><option value="bn">বাংলা</option></select></label>
+    <button id="listen" type="button">Translate and listen</button><p id="translated"></p><p id="speech" role="status"></p>
+    <div class="workspace-foot"><button id="edit" type="button">Edit details</button><a href="#scholarships">Find scholarships</a></div></section>
   </div>
 </section>
-<section id="report" hidden tabindex="-1"><h2 id="verdict"></h2><ul id="results"></ul><p>Check scheme requirements with the issuing authority before applying.</p>
-<label>Verdict language<select id="language"><option value="en">English</option><option value="hi">हिन्दी</option><option value="kn">ಕನ್ನಡ</option><option value="ta">தமிழ்</option><option value="te">తెలుగు</option><option value="mr">मराठी</option><option value="bn">বাংলা</option></select></label>
-<button id="listen">Translate and listen</button><p id="translated"></p><p id="speech" role="status"></p></section>
 <section class="workspace" id="scholarships" aria-labelledby="scholarships-title">
 <div class="workspace-head">
 <div><h2 id="scholarships-title">Find scholarships</h2><p>Get a shortlist and see which documents to gather.</p></div>
@@ -185,8 +206,10 @@ main { padding-bottom: 2rem; }
 </section>
 </main>
 <template id="card"><fieldset><legend></legend>
+<div class="upload-only">
 <label class="upload">Upload for OCR<span>JPG, PNG or single-page PDF · 5 MB max</span><input type="file" accept="image/jpeg,image/png,application/pdf"></label>
-<p class="ocr-status" role="status"></p><div class="fields">
+<p class="workspace-note upload-meta" hidden></p><p class="ocr-status" role="status"></p>
+</div><div class="review-only"><div class="fields">
 <label>Document type<select name="type"><option>Marksheet</option><option>Income certificate</option><option>ID proof</option><option>Bank passbook</option></select></label>
 <label>Name on document<input name="name" maxlength="100" required></label>
 <label>Date of birth<input type="date" name="dob"></label>
@@ -194,18 +217,38 @@ main { padding-bottom: 2rem; }
 </div><details class="extra"><summary>Parent names (optional)</summary><div class="fields">
 <label>Father’s name<input name="father" maxlength="100"></label>
 <label>Mother’s name<input name="mother" maxlength="100"></label>
-</div></details><button type="button" class="remove">Remove document</button></fieldset></template>
+</div></details></div><button type="button" class="remove upload-only">Remove document</button></fieldset></template>
 <script>
 const by = id => document.getElementById(id);
 const cards = by("cards");
 let verdict = null;
 let playback = null;
+let checking = false;
+function setStep(step, focus = true) {
+  by("documents").dataset.step = step;
+  by("form").hidden = step === "results";
+  by("report").hidden = step !== "results";
+  const steps = {
+    upload: ["Add your documents", "Choose a file for each record, or continue to type the details yourself."],
+    review: ["Review the details", "Confirm the document types and fields. Add any details the upload missed."],
+    results: ["Your results", ""],
+  };
+  by("document-step-title").textContent = steps[step][0];
+  by("document-step-help").textContent = steps[step][1];
+  by("document-step-help").hidden = step === "results";
+  document.querySelectorAll(".steps li").forEach(item => {
+    if (item.dataset.stage === step) item.setAttribute("aria-current", "step");
+    else item.removeAttribute("aria-current");
+  });
+  if (focus) by(step === "results" ? "report" : "document-step-title").focus();
+}
 function refresh() {
   [...cards.children].forEach((card, i) => {
     card.querySelector("legend").textContent = "Document " + (i + 1);
-    card.querySelector(".remove").disabled = cards.children.length <= 2;
+    card.querySelector(".remove").disabled = cards.children.length <= 2 || card.querySelector('[type="file"]').disabled;
   });
   by("add").disabled = cards.children.length >= 4;
+  by("continue").disabled = Boolean(cards.querySelector('[type="file"]:disabled'));
 }
 function add(values = {}) {
   const card = by("card").content.firstElementChild.cloneNode(true);
@@ -225,6 +268,10 @@ async function readFile(card, input) {
     return;
   }
   input.disabled = true;
+  const filename = card.querySelector(".upload-meta");
+  filename.hidden = false;
+  filename.textContent = file.name;
+  refresh();
   status.textContent = "Uploading and reading your document…";
   try {
     const signed = await fetch("/presign?type=" + encodeURIComponent(file.type));
@@ -256,7 +303,7 @@ async function readFile(card, input) {
     }
     status.textContent = found.length ? "Fields filled. Verify them against the original." : "No supported fields could be filled. Type them below.";
   } catch (error) { status.textContent = error.message; }
-  finally { input.value = ""; input.disabled = false; }
+  finally { input.value = ""; input.disabled = false; refresh(); }
 }
 let ocrLibrary;
 async function browserOcr(file) {
@@ -318,13 +365,19 @@ function sample(clean) {
   cards.replaceChildren();
   add({type:"Marksheet",name:"Mira Demo",dob:"2007-03-12"});
   add({type:"Income certificate",name:clean?"Mira Demo":"Mina Demo",issue:clean?new Date().toISOString().slice(0,10):"2022-06-15"});
+  setStep("review", false);
   by("form").requestSubmit();
 }
 by("sample").onclick = () => sample(false);
 by("clean").onclick = () => sample(true);
 by("add").onclick = () => add();
+by("continue").onclick = () => setStep("review");
+by("back").onclick = () => { if (!checking) { by("status").textContent = ""; setStep("upload"); } };
+by("edit").onclick = () => setStep("review");
 by("form").onsubmit = async event => {
   event.preventDefault();
+  if (by("documents").dataset.step !== "review" || checking || !by("form").reportValidity()) return;
+  checking = true;
   for (const id of ["sample","clean","check"]) by(id).disabled = true;
   by("report").hidden = true;
   by("status").textContent = "Checking documents…";
@@ -344,11 +397,10 @@ by("form").onsubmit = async event => {
     verdict = {count, issues:[...new Set(data.findings.map(f=>f.issue.startsWith("Name")?"name":f.issue.startsWith("Birth")?"dob":f.issue.startsWith("Income")?"issue":"parent"))]};
     by("translated").textContent = "";
     by("speech").textContent = "";
-    by("report").hidden = false;
-    by("report").focus();
+    setStep("results");
     by("status").textContent = "";
   } catch(error) { by("status").textContent = error.message; }
-  finally { for (const id of ["sample","clean","check"]) by(id).disabled = false; }
+  finally { checking = false; for (const id of ["sample","clean","check"]) by(id).disabled = false; }
 };
 by("listen").onclick = async () => {
   if (!verdict) return;
