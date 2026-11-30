@@ -72,6 +72,44 @@ li + li { margin-top: .55rem; }
   h1 { font-size: clamp(3.4rem, 13vw, 6rem); }
 }
 @media (max-width: 33rem) { #cards { gap: .65rem; } .hero .actions { gap: .4rem 1rem; } }
+.workspace { border: 1px solid #d9d9d9; border-radius: 1.35rem; padding: 0; margin: 0 0 1.25rem; overflow: clip; background: #fff; }
+.workspace-head { display: flex; align-items: start; justify-content: space-between; gap: .75rem 1.25rem; flex-wrap: wrap; padding: clamp(1rem, 3vw, 1.65rem); background: #171717; color: #fff; }
+.workspace-head h2 { margin: 0; font-size: clamp(1.45rem, 3vw, 2rem); }
+.workspace-head p { margin: .35rem 0 0; color: #e0e0e0; }
+.workspace-head button { flex-shrink: 0; font-size: .9rem; }
+.workspace-head :focus-visible { outline-color: #fff; }
+.workspace-body { padding: clamp(1rem, 3vw, 1.65rem); }
+.workspace-body form { margin: 0; }
+.workspace-foot { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .75rem 1rem; padding-top: 1rem; border-top: 1px solid #dedede; }
+.workspace-note { color: #505050; font-size: .86rem; max-width: 67ch; }
+.workspace-note p { margin: .45rem 0 0; }
+.workspace-note summary, .extra summary { cursor: pointer; font-weight: 650; }
+#cards { margin-top: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#cards fieldset { display: grid; align-content: start; background: #fff; }
+#cards legend { font-weight: 750; }
+.upload { display: block; padding: .7rem .85rem; border: 1px dashed #8b8b8b; border-radius: .65rem; background: #f3f3f3; margin-bottom: .9rem; }
+.upload span { display: block; font-size: .8rem; color: #515151; font-weight: 450; }
+.upload input { background: transparent; border: 0; padding: 0; min-height: 44px; }
+.upload input::file-selector-button { background: #fff; border: 1px solid #a0a0a0; border-radius: .35rem; padding: .35rem .5rem; }
+.extra { border-top: 1px solid #e2e2e2; margin-top: 1rem; padding-top: .75rem; }
+.extra summary { min-height: 34px; }
+.extra .fields { margin-top: .6rem; }
+#cards .remove { justify-self: start; font-size: .85rem; padding-inline: 0; border: 0; min-height: 36px; text-decoration: underline; text-underline-offset: .2em; }
+#cards .remove:disabled { display: none; }
+#match-form .fields, #reminder-form .fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
+#match-form .workspace-foot, #reminder-form .workspace-foot { margin-top: 1.25rem; }
+#match-form .workspace-foot button { margin: 0; }
+#matches:empty { display: none; }
+#matches legend { font: 730 1rem/1.25 system-ui, sans-serif; }
+#matches a { font-weight: 650; }
+#matches ul { list-style: none; padding: 0; }
+#matches li { border-top: 1px solid #e1e1e1; margin: 0; padding: .45rem 0; }
+#matches li:last-child { border-bottom: 1px solid #e1e1e1; }
+#report { border-radius: .8rem; }
+#results { padding: 0; list-style: none; }
+#results li { margin: .6rem 0; padding: .8rem 1rem; background: #fff; border: 1px solid #ddd; border-radius: .5rem; }
+main { padding-bottom: 2rem; }
+@media (max-width: 48rem) { #cards { grid-template-columns: minmax(0, 1fr); } }
 </style>
 </head>
 <body>
@@ -96,19 +134,28 @@ li + li { margin-top: .55rem; }
     <p class="scan-note">Fictional records. No upload needed to try the demo.</p>
   </figure>
 </header>
-<section id="documents" aria-labelledby="documents-title">
-<h2 id="documents-title">Check your documents</h2>
-<p>Upload a JPG, PNG or single-page PDF up to 5 MB per document, or type the fields yourself. Review extracted fields before checking. Files are deleted after OCR when possible. Unprocessed files expire under a one-day storage rule.</p>
-<button id="clean">Try a clean example</button>
-<form id="form"><div id="cards"></div><div class="actions"><button id="add" type="button">Add document</button><button id="check" class="primary">Check documents</button></div></form>
-<p id="status" role="status"></p>
+<section class="workspace" id="documents" aria-labelledby="documents-title">
+  <div class="workspace-head">
+    <div><h2 id="documents-title">Check your documents</h2><p>Compare two to four records. Review any fields filled by OCR.</p></div>
+    <button id="clean" type="button">Try a clean example</button>
+  </div>
+  <div class="workspace-body">
+    <form id="form">
+      <div id="cards"></div>
+      <div class="workspace-foot"><button id="add" type="button">Add document</button><button id="check" class="primary">Check documents</button></div>
+    </form>
+    <p id="status" role="status"></p>
+    <details class="workspace-note"><summary>How uploads are handled</summary><p>Files are deleted after OCR when possible. Unprocessed files expire under a one-day storage rule. You can type the fields instead of uploading.</p></details>
+  </div>
 </section>
 <section id="report" hidden tabindex="-1"><h2 id="verdict"></h2><ul id="results"></ul><p>Check scheme requirements with the issuing authority before applying.</p>
 <label>Verdict language<select id="language"><option value="en">English</option><option value="hi">हिन्दी</option><option value="kn">ಕನ್ನಡ</option><option value="ta">தமிழ்</option><option value="te">తెలుగు</option><option value="mr">मराठी</option><option value="bn">বাংলা</option></select></label>
 <button id="listen">Translate and listen</button><p id="translated"></p><p id="speech" role="status"></p></section>
-<section id="scholarships" aria-labelledby="scholarships-title">
-<h2 id="scholarships-title">Find scholarships</h2>
-<p>Get a shortlist and a document checklist. Check each official site before applying. Dates and eligibility can change.</p>
+<section class="workspace" id="scholarships" aria-labelledby="scholarships-title">
+<div class="workspace-head">
+<div><h2 id="scholarships-title">Find scholarships</h2><p>Get a shortlist and see which documents to gather.</p></div>
+</div>
+<div class="workspace-body">
 <form id="match-form">
 <div class="fields">
 <label>Course level<select name="level"><option value="class-11-12">Class 11–12</option><option value="diploma">Diploma</option><option value="undergraduate" selected>Undergraduate</option><option value="postgraduate">Postgraduate</option></select></label>
@@ -118,33 +165,36 @@ li + li { margin-top: .55rem; }
 <label>Class XII board percentile<input name="percentile" type="number" min="0" max="100" step=".01" inputmode="decimal"></label>
 <label>Disability certificate<select name="disability"><option value="">Prefer not to say</option><option value="yes">Yes</option><option value="no">No</option></select></label>
 </div>
-<button type="submit" class="primary">Find potential matches</button>
+<div class="workspace-foot"><span class="workspace-note">Confirm current eligibility and deadlines on the official site.</span><button type="submit" class="primary">Find potential matches</button></div>
 </form>
 <p id="match-status" role="status"></p><div id="matches"></div>
+</div>
 </section>
-<section id="reminder" hidden>
-<h2>Email me a reminder</h2>
-<p id="reminder-scheme"></p>
-<p>Check the official deadline and pick a day to be reminded at 9:00 AM IST. Confirm the AWS SNS email if you haven’t opted in yet.</p>
+<section class="workspace" id="reminder" hidden>
+<div class="workspace-head"><div><h2>Email me a reminder</h2><p id="reminder-scheme"></p></div></div>
+<div class="workspace-body">
+<p>Pick a day to be reminded at 9:00 AM IST. Confirm the email subscription if this is your first reminder.</p>
 <form id="reminder-form">
 <div class="fields"><label>Email<input name="email" type="email" maxlength="254" required></label>
 <label>Reminder date<input name="date" type="date" required></label></div>
 <p><label><input class="consent" name="consent" type="checkbox" required> I agree to receive the confirmation and requested reminder email.</label></p>
-<button type="submit" class="primary">Schedule reminder</button>
+<div class="workspace-foot"><button type="submit" class="primary">Schedule reminder</button></div>
 </form>
 <p id="reminder-status" role="status"></p>
+</div>
 </section>
 </main>
 <template id="card"><fieldset><legend></legend>
-<label>Upload for OCR<input type="file" accept="image/jpeg,image/png,application/pdf"></label>
+<label class="upload">Upload for OCR<span>JPG, PNG or single-page PDF · 5 MB max</span><input type="file" accept="image/jpeg,image/png,application/pdf"></label>
 <p class="ocr-status" role="status"></p><div class="fields">
 <label>Document type<select name="type"><option>Marksheet</option><option>Income certificate</option><option>ID proof</option><option>Bank passbook</option></select></label>
 <label>Name on document<input name="name" maxlength="100" required></label>
 <label>Date of birth<input type="date" name="dob"></label>
 <label>Certificate issue date<input type="date" name="issue"></label>
+</div><details class="extra"><summary>Parent names (optional)</summary><div class="fields">
 <label>Father’s name<input name="father" maxlength="100"></label>
 <label>Mother’s name<input name="mother" maxlength="100"></label>
-</div><button type="button" class="remove">Remove document</button></fieldset></template>
+</div></details><button type="button" class="remove">Remove document</button></fieldset></template>
 <script>
 const by = id => document.getElementById(id);
 const cards = by("cards");
@@ -197,7 +247,11 @@ async function readFile(card, input) {
       const field = card.querySelector('[name="'+key+'"]');
       if (!field.value && data.fields[key]) {
         field.value = field.type === "date" ? isoDate(data.fields[key]) : data.fields[key];
-        if (field.value) found.push(key);
+        if (field.value) {
+          found.push(key);
+          const details = field.closest("details");
+          if (details) details.open = true;
+        }
       }
     }
     status.textContent = found.length ? "Fields filled. Verify them against the original." : "No supported fields could be filled. Type them below.";
