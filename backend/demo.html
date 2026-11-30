@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sarkari Pre-Flight</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef5ef;color:#14372b;font:1rem/1.55 system-ui,sans-serif}main{max-width:54rem;margin:auto;padding:clamp(1rem,5vw,3rem)}h1{font-size:clamp(2.8rem,8vw,5rem);line-height:1;margin:.2em 0}header{margin-bottom:2rem}section{background:white;border:1px solid #a9c3b2;border-radius:1rem;padding:clamp(1rem,4vw,2rem);margin-bottom:1rem}h2{margin-top:0}.tag{color:#8a3e13;font-weight:750;letter-spacing:.08em}fieldset{border:1px solid #a9c3b2;border-radius:.6rem;margin:1rem 0;padding:1rem;min-width:0}.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.8rem}label,legend{font-weight:650}input,select,button{font:inherit;min-height:44px;border-radius:.4rem;border:1px solid #547566;padding:.45rem .65rem}input,select{width:100%;display:block}button{background:#fff;color:#164734;cursor:pointer;margin:.2rem}.primary{color:white;background:#1b573f}.remove{margin-top:.75rem}button:disabled{opacity:.55}#report{border-left:.55rem solid #247349}#report[data-level=AMBER]{border-left-color:#a85f09}#report[data-level=RED]{border-left-color:#ae313b}li{margin-bottom:.65rem}:focus-visible{outline:3px solid #ae531c;outline-offset:2px}
+</style>
+<main>
+<header><p class="tag">SCHOLARSHIP DOCUMENT CHECK</p><h1>Sarkari Pre-Flight</h1><p>Catch document mismatches before you apply.</p></header>
+<section>
+<h2>Check your documents</h2>
+<p>Upload a JPG, PNG or single-page PDF up to 5 MB per document, or type the fields yourself. Review extracted fields before checking. Files are deleted after OCR when possible. Unprocessed files expire under a one-day storage rule.</p>
+<button class="primary" id="sample">Try with demo documents</button><button id="clean">Try a clean example</button>
+<form id="form"><div id="cards"></div><button id="add" type="button">Add document</button><button id="check" class="primary">Check documents</button></form>
+<p id="status" role="status"></p>
+</section>
+<section id="report" hidden tabindex="-1"><h2 id="verdict"></h2><ul id="results"></ul><p>Check scheme requirements with the issuing authority before applying.</p>
+<label>Verdict language<select id="language"><option value="en">English</option><option value="hi">हिन्दी</option><option value="kn">ಕನ್ನಡ</option><option value="ta">தமிழ்</option><option value="te">తెలుగు</option><option value="mr">मराठी</option><option value="bn">বাংলা</option></select></label>
+<button id="listen">Translate and listen</button><p id="translated"></p><p id="speech" role="status"></p></section>
+<section>
+<h2>Find scholarships</h2>
+<p>Get a shortlist and a document checklist. Check each official site before applying. Dates and eligibility can change.</p>
+<form id="match-form">
+<div class="fields">
+<label>Course level<select name="level"><option value="class-11-12">Class 11–12</option><option value="diploma">Diploma</option><option value="undergraduate" selected>Undergraduate</option><option value="postgraduate">Postgraduate</option></select></label>
+<label>Domicile<select name="state"><option value="karnataka">Karnataka</option><option value="other">Other state or territory</option></select></label>
+<label>Category<select name="category"><option value="">Prefer not to say</option><option value="sc">SC</option><option value="st">ST</option><option value="obc">OBC</option><option value="ebc">EBC</option><option value="dnt">DNT</option><option value="other">Other</option></select></label>
+<label>Annual family income (₹)<input name="income" type="number" min="0" max="1000000000" inputmode="numeric"></label>
+<label>Class XII board percentile<input name="percentile" type="number" min="0" max="100" step=".01" inputmode="decimal"></label>
+<label>Disability certificate<select name="disability"><option value="">Prefer not to say</option><option value="yes">Yes</option><option value="no">No</option></select></label>
+</div>
+<button type="submit" class="primary">Find potential matches</button>
+</form>
+<p id="match-status" role="status"></p><div id="matches"></div>
+</section>
+<section id="reminder" hidden>
+<h2>Email me a reminder</h2>
+<p id="reminder-scheme"></p>
+<p>Check the official deadline and pick a day to be reminded at 9:00 AM IST. Confirm the AWS SNS email if you haven’t opted in yet.</p>
+<form id="reminder-form">
+<div class="fields"><label>Email<input name="email" type="email" maxlength="254" required></label>
+<label>Reminder date<input name="date" type="date" required></label></div>
+<p><label><input class="consent" name="consent" type="checkbox" required> I agree to receive the confirmation and requested reminder email.</label></p>
+<button type="submit" class="primary">Schedule reminder</button>
+</form>
+<p id="reminder-status" role="status"></p>
+</section>
+</main>
+<template id="card"><fieldset><legend></legend>
+<label>Upload for OCR<input type="file" accept="image/jpeg,image/png,application/pdf"></label>
+<p class="ocr-status" role="status"></p><div class="fields">
+<label>Document type<select name="type"><option>Marksheet</option><option>Income certificate</option><option>ID proof</option><option>Bank passbook</option></select></label>
+<label>Name on document<input name="name" maxlength="100" required></label>
+<label>Date of birth<input type="date" name="dob"></label>
+<label>Certificate issue date<input type="date" name="issue"></label>
+<label>Father’s name<input name="father" maxlength="100"></label>
+<label>Mother’s name<input name="mother" maxlength="100"></label>
+</div><button type="button" class="remove">Remove document</button></fieldset></template>
+<script>
+const by = id => document.getElementById(id);
+const cards = by("cards");
+let verdict = null;
+let playback = null;
+function refresh() {
+  [...cards.children].forEach((card, i) => {
+    card.querySelector("legend").textContent = "Document " + (i + 1);
+    card.querySelector(".remove").disabled = cards.children.length <= 2;
+  });
+  by("add").disabled = cards.children.length >= 4;
+}
+function add(values = {}) {
+  const card = by("card").content.firstElementChild.cloneNode(true);
+  for (const [key, value] of Object.entries(values)) card.querySelector('[name="' + key + '"]').value = value;
+  card.querySelector(".remove").onclick = () => { card.remove(); refresh(); };
+  const fileInput = card.querySelector('[type="file"]');
+  fileInput.onchange = () => readFile(card, fileInput);
+  cards.append(card); refresh();
+}
+async function readFile(card, input) {
+  const file = input.files[0];
+  if (!file) return;
+  const status = card.querySelector(".ocr-status");
+  if (!["image/jpeg","image/png","application/pdf"].includes(file.type) || !file.size || file.size > 5242880) {
+    status.textContent = "Choose a JPG, PNG or single-page PDF up to 5 MB.";
+    input.value = "";
+    return;
+  }
+  input.disabled = true;
+  status.textContent = "Uploading and reading your document…";
+  try {
+    const signed = await fetch("/presign?type=" + encodeURIComponent(file.type));
+    const upload = await signed.json();
+    if (!signed.ok) throw new Error(upload.error || "Upload is temporarily unavailable.");
+    const form = new FormData();
+    for (const [key, value] of Object.entries(upload.fields)) form.append(key, value);
+    form.append("file", file);
+    if (!(await fetch(upload.url, {method:"POST", body:form})).ok) throw new Error("Upload failed. Try again.");
+    const result = await fetch("/ocr", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({key:upload.key})});
+    const data = await result.json();
+    if (data.use_browser_ocr || result.status === 429) {
+      status.textContent = "Reading on this device. The first use may take a moment…";
+      data.fields = await browserOcr(file);
+    } else if (!result.ok) {
+      throw new Error(data.error || "The document could not be read.");
+    }
+    const found = [];
+    for (const key of ["name","dob","issue","father","mother"]) {
+      const field = card.querySelector('[name="'+key+'"]');
+      if (!field.value && data.fields[key]) {
+        field.value = field.type === "date" ? isoDate(data.fields[key]) : data.fields[key];
+        if (field.value) found.push(key);
+      }
+    }
+    status.textContent = found.length ? "Fields filled. Verify them against the original." : "No supported fields could be filled. Type them below.";
+  } catch (error) { status.textContent = error.message; }
+  finally { input.value = ""; input.disabled = false; }
+}
+let ocrLibrary;
+async function browserOcr(file) {
+  let image = file;
+  let pdf;
+  if (file.type === "application/pdf") {
+    const pdfBase = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/";
+    const lib = await import(pdfBase + "pdf.min.mjs");
+    lib.GlobalWorkerOptions.workerSrc = pdfBase + "pdf.worker.min.mjs";
+    pdf = await lib.getDocument({data:await file.arrayBuffer(), isEvalSupported:false}).promise;
+    try {
+      if (pdf.numPages !== 1) throw new Error("Choose a single-page PDF.");
+      const page = await pdf.getPage(1);
+      const viewport = page.getViewport({scale:1.7});
+      if (viewport.width * viewport.height > 12000000) throw new Error("This page is too large to read on this device.");
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.ceil(viewport.width);
+      canvas.height = Math.ceil(viewport.height);
+      await page.render({canvasContext:canvas.getContext("2d"),viewport}).promise;
+      image = canvas;
+    } finally {
+      await pdf.destroy();
+    }
+  }
+  ocrLibrary ||= new Promise((resolve,reject)=>{
+    const script = document.createElement("script");
+    script.src = "https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.min.js";
+    script.onload = resolve;
+    script.onerror = () => reject(new Error("The browser OCR engine could not load. Enter the fields manually."));
+    document.head.append(script);
+  }).catch(error => { ocrLibrary = null; throw error; });
+  await ocrLibrary;
+  const worker = await Tesseract.createWorker("eng",1,{
+    workerPath:"https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/worker.min.js",
+    corePath:"https://cdn.jsdelivr.net/npm/tesseract.js-core@6.0.0"
+  });
+  try {
+    const {data:{text}} = await worker.recognize(image);
+    const fields = {};
+    const labels = {name:"(?:student |applicant |candidate |account holder )?name",dob:"date of birth|dob",
+      issue:"date of issue|issue date|issued on",father:"father(?:['’]s)? name",mother:"mother(?:['’]s)? name"};
+    for (const [key,label] of Object.entries(labels)) {
+      const match = new RegExp("^\\s*(?:"+label+")\\s*[:–-]\\s*([^\\r\\n]+)","im").exec(text);
+      if (match) fields[key] = match[1].trim().slice(0,100);
+    }
+    return fields;
+  } finally { await worker.terminate(); }
+}
+function isoDate(value) {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  const dmy = /^(\d{2})[/-](\d{2})[/-](\d{4})$/.exec(value);
+  if (dmy) return [dmy[3],dmy[2],dmy[1]].join("-");
+  const written = /^(\d{1,2}) ([a-z]{3}) (\d{4})$/i.exec(value);
+  if (!written) return "";
+  const month = ["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"].indexOf(written[2].toLowerCase()) + 1;
+  return month ? [written[3],String(month).padStart(2,"0"),written[1].padStart(2,"0")].join("-") : "";
+}
+function sample(clean) {
+  cards.replaceChildren();
+  add({type:"Marksheet",name:"Mira Demo",dob:"2007-03-12"});
+  add({type:"Income certificate",name:clean?"Mira Demo":"Mina Demo",issue:clean?new Date().toISOString().slice(0,10):"2022-06-15"});
+  by("form").requestSubmit();
+}
+by("sample").onclick = () => sample(false);
+by("clean").onclick = () => sample(true);
+by("add").onclick = () => add();
+by("form").onsubmit = async event => {
+  event.preventDefault();
+  for (const id of ["sample","clean","check"]) by(id).disabled = true;
+  by("report").hidden = true;
+  by("status").textContent = "Checking documents…";
+  const fields = ["type","name","dob","issue","father","mother"];
+  const documents = [...cards.children].map(card => Object.fromEntries(fields.map(k => [k,card.querySelector('[name="'+k+'"]').value])));
+  try {
+    const response = await fetch("/analyze",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({documents})});
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Please try again.");
+    const count = data.findings.length;
+    const title = count ? count + (count === 1 ? " issue to review" : " issues to review") : "No mismatches found in the fields checked";
+    by("verdict").textContent = title;
+    by("report").dataset.level = data.findings.some(f=>f.severity==="RED")?"RED":count?"AMBER":"GREEN";
+    by("results").replaceChildren(...data.findings.map(f=>{
+      const item=document.createElement("li"); item.textContent=f.severity+" · "+f.issue+" "+f.fix; return item;
+    }));
+    verdict = {count, issues:[...new Set(data.findings.map(f=>f.issue.startsWith("Name")?"name":f.issue.startsWith("Birth")?"dob":f.issue.startsWith("Income")?"issue":"parent"))]};
+    by("translated").textContent = "";
+    by("speech").textContent = "";
+    by("report").hidden = false;
+    by("report").focus();
+    by("status").textContent = "";
+  } catch(error) { by("status").textContent = error.message; }
+  finally { for (const id of ["sample","clean","check"]) by(id).disabled = false; }
+};
+by("listen").onclick = async () => {
+  if (!verdict) return;
+  by("listen").disabled = true;
+  by("speech").textContent = "Preparing the verdict…";
+  if (playback) playback.pause();
+  if ("speechSynthesis" in window) speechSynthesis.cancel();
+  try {
+    const response = await fetch("/speak",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...verdict,language:by("language").value})});
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Audio is unavailable.");
+    by("translated").textContent = data.text;
+    by("translated").lang = data.locale;
+    if (data.mode === "polly") {
+      playback = new Audio("data:audio/mpeg;base64," + data.audio);
+      await playback.play();
+      by("speech").textContent = "Playing Amazon Polly audio.";
+    } else if ("speechSynthesis" in window) {
+      const voice = speechSynthesis.getVoices().find(v=>v.lang.split("-")[0]===data.locale.split("-")[0]);
+      if (!voice && data.locale !== "en-IN") {
+        by("speech").textContent = "Translated text is ready. This browser has no matching voice.";
+        return;
+      }
+      const utterance = new SpeechSynthesisUtterance(data.text);
+      if (voice) utterance.voice = voice;
+      utterance.lang = data.locale;
+      utterance.onerror = () => { by("speech").textContent = "This device could not play the voice."; };
+      speechSynthesis.speak(utterance);
+      by("speech").textContent = data.note || "Playing the browser voice.";
+    } else {
+      by("speech").textContent = data.note || "Speech is unavailable on this device.";
+    }
+  } catch (error) { by("speech").textContent = error.message; }
+  finally { by("listen").disabled = false; }
+};
+add(); add({type:"Income certificate"});
+document.querySelector(".consent").style.cssText = "display:inline;width:auto;min-height:0";
+let activeScheme;
+async function submitJson(path, payload) {
+  const response = await fetch(path, {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+  const body = await response.json();
+  if (!response.ok) throw new Error(body.error || "Please try again.");
+  return body;
+}
+function notice(id, text) { by(id).textContent = text; }
+by("match-form").onsubmit = async event => {
+  event.preventDefault();
+  const button = event.submitter;
+  button.disabled = true;
+  notice("match-status", "Checking potential matches…");
+  by("matches").replaceChildren();
+  by("reminder").hidden = true;
+  const form = Object.fromEntries(new FormData(event.currentTarget));
+  const number = value => value === "" ? null : Number(value);
+  const documents = [...cards.children].filter(card=>card.querySelector('[name=name]').value.trim())
+    .map(card=>card.querySelector('[name=type]').value);
+  try {
+    const result = await submitJson("/schemes", {...form,income:number(form.income),
+      percentile:number(form.percentile),disability:form.disability ? form.disability === "yes" : null,documents});
+    for (const scheme of result.schemes) {
+      const article = document.createElement("fieldset");
+      const heading = document.createElement("legend"); heading.textContent = scheme.name;
+      const copy = document.createElement("p");
+      copy.textContent = scheme.match + " · " + scheme.provider + " · " +
+        (scheme.deadline || "Deadline unverified. Check the official site.");
+      const link = document.createElement("a"); link.href = scheme.official_url;
+      link.textContent = "Check the official site before applying";
+      const list = document.createElement("ul");
+      for (const entry of scheme.checklist) {
+        const item = document.createElement("li");
+        item.textContent = entry.name + (entry.provided ? " — listed in your records" : " — gather or check");
+        list.append(item);
+      }
+      const reminder = document.createElement("button"); reminder.type = "button";
+      reminder.textContent = "Remind me";
+      reminder.onclick = () => {
+        activeScheme = scheme.id; notice("reminder-scheme", scheme.name); notice("reminder-status", "");
+        by("reminder").hidden = false; by("reminder-form").elements.email.focus();
+      };
+      article.append(heading, copy, link, list, reminder); by("matches").append(article);
+    }
+    notice("match-status", result.schemes.length ? result.schemes.length + " possible schemes" : "No matches for the details entered.");
+  } catch(error) { notice("match-status", error.message); }
+  finally { button.disabled = false; }
+};
+by("reminder-form").onsubmit = async event => {
+  event.preventDefault();
+  const button = event.submitter;
+  button.disabled = true; notice("reminder-status", "Scheduling…");
+  const fields = Object.fromEntries(new FormData(event.currentTarget));
+  try {
+    const result = await submitJson("/remind", {scheme_id:activeScheme,email:fields.email,date:fields.date,consent:fields.consent === "on"});
+    notice("reminder-status", result.message);
+    by("reminder-form").reset();
+  } catch(error) { notice("reminder-status", error.message); }
+  finally { button.disabled = false; }
+};
+</script>
+</html>

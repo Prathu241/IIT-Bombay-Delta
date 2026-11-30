@@ -1,0 +1,15 @@
+body {
+  margin: 0;
+  background: #f4f8f6;
+  color: #15352b;
+  font: 1rem/1.6 system-ui, sans-serif;
+}
+main {
+  max-width: 36rem;
+  margin: clamp(2rem, 10vh, 8rem) auto;
+  padding: 1.5rem;
+  border-top: .35rem solid #ad4c11;
+  background: white;
+}
+h1 { line-height: 1.15; }
+#status { font-weight: 650; }

@@ -1,0 +1,181 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Parameters:
+  BrowserOrigin:
+    Type: String
+    Default: https://13keu49sk3.execute-api.ap-south-1.amazonaws.com
+Resources:
+  Uploads:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        IgnorePublicAcls: true
+        BlockPublicPolicy: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}
+      LifecycleConfiguration:
+        Rules:
+          - {Id: ExpireTemporaryFiles, Status: Enabled, ExpirationInDays: 1}
+      CorsConfiguration:
+        CorsRules:
+          - AllowedMethods: [POST]
+            AllowedHeaders: ['*']
+            AllowedOrigins:
+              - !Ref BrowserOrigin
+  Quotas:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - {AttributeName: id, AttributeType: S}
+      KeySchema:
+        - {AttributeName: id, KeyType: HASH}
+      TimeToLiveSpecification: {AttributeName: expires, Enabled: true}
+  Schemes:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - {AttributeName: id, AttributeType: S}
+      KeySchema:
+        - {AttributeName: id, KeyType: HASH}
+  Reminders:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - {AttributeName: id, AttributeType: S}
+      KeySchema:
+        - {AttributeName: id, KeyType: HASH}
+      TimeToLiveSpecification: {AttributeName: expires, Enabled: true}
+  ReminderTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      DisplayName: Sarkari Pre-Flight reminders
+  ReminderGroup:
+    Type: AWS::Scheduler::ScheduleGroup
+    Properties:
+      Name: !Sub ${AWS::StackName}-reminders
+  SchedulerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: scheduler.amazonaws.com}
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+                aws:SourceArn: !GetAtt ReminderGroup.Arn
+      Policies:
+        - PolicyName: PublishReminder
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: sns:Publish
+                Resource: !Ref ReminderTopic
+  Api:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 10
+        ThrottlingRateLimit: 5
+  Demo:
+    Type: AWS::Serverless::Function
+    Properties:
+      Runtime: python3.12
+      Handler: demo.handler
+      CodeUri: ../backend/
+      Timeout: 20
+      Environment:
+        Variables:
+          UPLOAD_BUCKET: !Ref Uploads
+          QUOTA_TABLE: !Ref Quotas
+          SCHEME_TABLE: !Ref Schemes
+          REMINDER_TABLE: !Ref Reminders
+          REMINDER_TOPIC: !Ref ReminderTopic
+          REMINDER_GROUP: !Ref ReminderGroup
+          SCHEDULER_ROLE: !GetAtt SchedulerRole.Arn
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [s3:PutObject, s3:GetObject, s3:DeleteObject]
+              Resource: !Sub ${Uploads.Arn}/temporary/*
+            - Effect: Allow
+              Action: textract:DetectDocumentText
+              Resource: '*'
+            - Effect: Allow
+              Action: [translate:TranslateText, polly:SynthesizeSpeech]
+              Resource: '*'
+            - Effect: Allow
+              Action: [dynamodb:PutItem, dynamodb:UpdateItem]
+              Resource: !GetAtt Quotas.Arn
+            - Effect: Allow
+              Action: dynamodb:Scan
+              Resource: !GetAtt Schemes.Arn
+            - Effect: Allow
+              Action: dynamodb:PutItem
+              Resource: !GetAtt Reminders.Arn
+            - Effect: Allow
+              Action: sns:Subscribe
+              Resource: !Ref ReminderTopic
+            - Effect: Allow
+              Action: scheduler:CreateSchedule
+              Resource: !Sub arn:${AWS::Partition}:scheduler:${AWS::Region}:${AWS::AccountId}:schedule/${ReminderGroup}/*
+            - Effect: Allow
+              Action: iam:PassRole
+              Resource: !GetAtt SchedulerRole.Arn
+              Condition:
+                StringEquals: {iam:PassedToService: scheduler.amazonaws.com}
+      Events:
+        Page:
+          Type: HttpApi
+          Properties: {ApiId: !Ref Api, Path: /, Method: GET}
+        Health:
+          Type: HttpApi
+          Properties: {ApiId: !Ref Api, Path: /health, Method: GET}
+        Analyze:
+          Type: HttpApi
+          Properties: {ApiId: !Ref Api, Path: /analyze, Method: POST}
+        Presign:
+          Type: HttpApi
+          Properties: {ApiId: !Ref Api, Path: /presign, Method: GET}
+        Ocr:
+          Type: HttpApi
+          Properties: {ApiId: !Ref Api, Path: /ocr, Method: POST}
+        Speak:
+          Type: HttpApi
+          Properties: {ApiId: !Ref Api, Path: /speak, Method: POST}
+        Catalog:
+          Type: HttpApi
+          Properties: {ApiId: !Ref Api, Path: /schemes, Method: GET}
+        Match:
+          Type: HttpApi
+          Properties: {ApiId: !Ref Api, Path: /schemes, Method: POST}
+        Remind:
+          Type: HttpApi
+          Properties: {ApiId: !Ref Api, Path: /remind, Method: POST}
+  Logs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${Demo}
+      RetentionInDays: 7
+Outputs:
+  ReminderTable:
+    Value: !Ref Reminders
+  SchemeTable:
+    Value: !Ref Schemes
+  ReminderTopicArn:
+    Value: !Ref ReminderTopic
+  ReminderScheduleGroup:
+    Value: !Ref ReminderGroup
+  ReminderSchedulerRoleArn:
+    Value: !GetAtt SchedulerRole.Arn
+  SiteUrl:
+    Value: !Sub https://${Api}.execute-api.${AWS::Region}.${AWS::URLSuffix}
