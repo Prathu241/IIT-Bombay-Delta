@@ -27,6 +27,21 @@ async function main() {
       socket.addEventListener("error", reject, { once: true });
     });
     await wait(2500);
+    const mobile = process.env.SMOKE_MOBILE === "1";
+    if (mobile) {
+      await new Promise((resolve, reject) => {
+        const timeout = setTimeout(() => reject(new Error("Mobile emulation timed out")), 5000);
+        socket.addEventListener("message", function onMetrics(event) {
+          const message = JSON.parse(event.data);
+          if (message.id !== 2) return;
+          socket.removeEventListener("message", onMetrics);
+          clearTimeout(timeout);
+          if (message.error) reject(new Error(message.error.message)); else resolve();
+        });
+        socket.send(JSON.stringify({ id: 2, method: "Emulation.setDeviceMetricsOverride",
+          params: { width: 390, height: 844, deviceScaleFactor: 1, mobile: true } }));
+      });
+    }
     const expression = `(async () => {
       const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
       for (let i=0; i<20 && !document.querySelector('input[type=file]'); i++) await sleep(250);
@@ -65,6 +80,8 @@ async function main() {
         item.querySelector('legend').textContent === 'Post-Matric Scholarship for SC Students');
       if (match) match.querySelector('button').click();
       return {name, dob, status, verdict:document.querySelector('#verdict').textContent,
+        width:innerWidth, overflow:document.documentElement.scrollWidth > innerWidth,
+        palette:getComputedStyle(document.querySelector('#sample')).backgroundColor,
         checklist:match?.textContent.includes('Marksheet — listed in your records'),
         reminder:!document.querySelector('#reminder').hidden &&
           document.querySelector('#reminder-scheme').textContent === 'Post-Matric Scholarship for SC Students'};
@@ -85,6 +102,9 @@ async function main() {
     assert.equal(values.verdict, "2 issues to review");
     assert.equal(values.checklist, true, JSON.stringify(values));
     assert.equal(values.reminder, true, JSON.stringify(values));
+    assert.equal(values.palette, "rgb(17, 17, 17)", JSON.stringify(values));
+    assert.equal(values.overflow, false, JSON.stringify(values));
+    if (mobile) assert.equal(values.width, 390, JSON.stringify(values));
     console.log("Live browser " + (pdf ? "PDF" : "PNG") + " upload, OCR, verdict, scholarship and reminder form passed.");
   } finally {
     socket?.close();

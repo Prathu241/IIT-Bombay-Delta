@@ -1,25 +1,70 @@
 <!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sarkari Pre-Flight</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#eef5ef;color:#14372b;font:1rem/1.55 system-ui,sans-serif}main{max-width:54rem;margin:auto;padding:clamp(1rem,5vw,3rem)}h1{font-size:clamp(2.8rem,8vw,5rem);line-height:1;margin:.2em 0}header{margin-bottom:2rem}section{background:white;border:1px solid #a9c3b2;border-radius:1rem;padding:clamp(1rem,4vw,2rem);margin-bottom:1rem}h2{margin-top:0}.tag{color:#8a3e13;font-weight:750;letter-spacing:.08em}fieldset{border:1px solid #a9c3b2;border-radius:.6rem;margin:1rem 0;padding:1rem;min-width:0}.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.8rem}label,legend{font-weight:650}input,select,button{font:inherit;min-height:44px;border-radius:.4rem;border:1px solid #547566;padding:.45rem .65rem}input,select{width:100%;display:block}button{background:#fff;color:#164734;cursor:pointer;margin:.2rem}.primary{color:white;background:#1b573f}.remove{margin-top:.75rem}button:disabled{opacity:.55}#report{border-left:.55rem solid #247349}#report[data-level=AMBER]{border-left-color:#a85f09}#report[data-level=RED]{border-left-color:#ae313b}li{margin-bottom:.65rem}:focus-visible{outline:3px solid #ae531c;outline-offset:2px}
+* { box-sizing: border-box; }
+:root { color-scheme: light; font: 100%/1.55 system-ui, sans-serif; color: #111; background: #fff; }
+body { margin: 0; }
+main, .bar-inner { width: min(100% - 2rem, 68rem); margin-inline: auto; }
+.bar { border-bottom: 1px solid #111; }
+.bar-inner, .actions { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem 1rem; }
+.bar-inner { justify-content: space-between; min-height: 4rem; padding-block: .55rem; }
+.bar strong, .tag, legend { font-family: ui-monospace, Consolas, monospace; }
+nav { display: flex; flex-wrap: wrap; gap: .25rem 1rem; }
+nav a { display: inline-flex; align-items: center; min-height: 44px; }
+.hero { padding-block: clamp(2.5rem, 8vw, 6rem) clamp(2rem, 6vw, 4rem); }
+.hero .tag { margin: 0; font-size: .875rem; letter-spacing: .08em; }
+h1 { margin: .2em 0; max-width: 12ch; font-size: clamp(2.75rem, 9vw, 7rem); font-weight: 850; letter-spacing: -.075em; line-height: .94; }
+.hero p:last-child { font-size: clamp(1.05rem, 2vw, 1.35rem); margin-bottom: 0; }
+section { border-top: 1px solid #111; padding-block: clamp(1.4rem, 4vw, 2.5rem); scroll-margin-top: 1rem; }
+h2 { margin: 0 0 .65rem; font-size: clamp(1.55rem, 4vw, 2.65rem); line-height: 1.07; letter-spacing: -.045em; }
+section > p { max-width: 66ch; }
+#cards, #matches { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1rem; margin-block: 1.25rem; }
+fieldset { border: 1px solid #aaa; margin: 0; padding: clamp(.85rem, 2vw, 1.25rem); min-width: 0; }
+legend { padding-inline: .4rem; font-size: .9rem; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: .85rem; }
+label { display: block; font-weight: 650; }
+input, select, button { font: inherit; min-height: 44px; border-radius: 0; border: 1px solid #777; padding: .45rem .65rem; }
+input, select { width: 100%; display: block; margin-top: .25rem; color: #111; background: #fff; }
+input[type="file"] { font-size: .9rem; }
+input::file-selector-button { background: #eee; color: #111; border: 0; margin-right: .5rem; padding: .3rem .5rem; cursor: pointer; }
+input.consent { display: inline; width: auto; min-height: 0; margin: 0 .25rem 0 0; }
+button { background: #fff; color: #111; border-color: #111; cursor: pointer; font-weight: 650; }
+button:hover:not(:disabled) { background: #e8e8e8; }
+.primary { color: #fff; background: #111; }
+.primary:hover:not(:disabled) { background: #333; }
+button:disabled { opacity: .48; cursor: default; }
+.remove, #listen, #match-form button { margin-top: .85rem; }
+a { color: inherit; text-underline-offset: .2em; }
+:focus-visible { outline: 2px solid #111; outline-offset: 3px; }
+li + li { margin-top: .55rem; }
+#report { border: 1px solid #111; border-left: .375rem solid #111; padding: clamp(1rem, 4vw, 2rem); margin-bottom: 2rem; background: #f5f5f5; }
+#report[data-level="RED"] { border-left-width: .75rem; }
+#report[data-level="AMBER"] { border-left-style: double; }
+#language { max-width: 20rem; }
+.ocr-status:empty, #status:empty, #speech:empty, #translated:empty, #match-status:empty, #reminder-status:empty { display: none; }
+@media (max-width: 33rem) { .actions > button { flex: 1 1 100%; } #cards { gap: .65rem; } }
 </style>
+</head>
+<body>
+<div class="bar"><div class="bar-inner"><strong>SP / Pre-Flight</strong><nav aria-label="Main sections"><a href="#documents">Check documents</a><a href="#scholarships">Find scholarships</a></nav></div></div>
 <main>
-<header><p class="tag">SCHOLARSHIP DOCUMENT CHECK</p><h1>Sarkari Pre-Flight</h1><p>Catch document mismatches before you apply.</p></header>
-<section>
-<h2>Check your documents</h2>
+<header class="hero"><p class="tag">SCHOLARSHIP DOCUMENT CHECK</p><h1>Sarkari Pre-Flight</h1><p>Catch document mismatches before you apply.</p></header>
+<section id="documents" aria-labelledby="documents-title">
+<h2 id="documents-title">Check your documents</h2>
 <p>Upload a JPG, PNG or single-page PDF up to 5 MB per document, or type the fields yourself. Review extracted fields before checking. Files are deleted after OCR when possible. Unprocessed files expire under a one-day storage rule.</p>
-<button class="primary" id="sample">Try with demo documents</button><button id="clean">Try a clean example</button>
-<form id="form"><div id="cards"></div><button id="add" type="button">Add document</button><button id="check" class="primary">Check documents</button></form>
+<div class="actions"><button class="primary" id="sample">Try with demo documents</button><button id="clean">Try a clean example</button></div>
+<form id="form"><div id="cards"></div><div class="actions"><button id="add" type="button">Add document</button><button id="check" class="primary">Check documents</button></div></form>
 <p id="status" role="status"></p>
 </section>
 <section id="report" hidden tabindex="-1"><h2 id="verdict"></h2><ul id="results"></ul><p>Check scheme requirements with the issuing authority before applying.</p>
 <label>Verdict language<select id="language"><option value="en">English</option><option value="hi">हिन्दी</option><option value="kn">ಕನ್ನಡ</option><option value="ta">தமிழ்</option><option value="te">తెలుగు</option><option value="mr">मराठी</option><option value="bn">বাংলা</option></select></label>
 <button id="listen">Translate and listen</button><p id="translated"></p><p id="speech" role="status"></p></section>
-<section>
-<h2>Find scholarships</h2>
+<section id="scholarships" aria-labelledby="scholarships-title">
+<h2 id="scholarships-title">Find scholarships</h2>
 <p>Get a shortlist and a document checklist. Check each official site before applying. Dates and eligibility can change.</p>
 <form id="match-form">
 <div class="fields">
@@ -243,7 +288,6 @@ by("listen").onclick = async () => {
   finally { by("listen").disabled = false; }
 };
 add(); add({type:"Income certificate"});
-document.querySelector(".consent").style.cssText = "display:inline;width:auto;min-height:0";
 let activeScheme;
 async function submitJson(path, payload) {
   const response = await fetch(path, {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
@@ -305,4 +349,5 @@ by("reminder-form").onsubmit = async event => {
   finally { button.disabled = false; }
 };
 </script>
+</body>
 </html>
